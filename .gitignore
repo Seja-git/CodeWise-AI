@@ -1,0 +1,44 @@
+# Python
+__pycache__/
+*.py[cod]
+*.pyd
+
+# Virtual environment
+.venv/
+venv/
+env/
+
+# Environment variables
+.env
+
+# IDE
+.vscode/
+.idea/
+
+# Logs
+*.log
+
+# Testing
+.pytest_cache/
+.coverage
+htmlcov/
+
+# Frontend
+node_modules/
+dist/
+
+# Generated storage
+storage/uploads/*
+storage/extracted/*
+storage/vector_db/*
+storage/reports/*
+
+# Keep storage folders
+!storage/uploads/.gitkeep
+!storage/extracted/.gitkeep
+!storage/vector_db/.gitkeep
+!storage/reports/.gitkeep
+
+# OS
+.DS_Store
+Thumbs.db
