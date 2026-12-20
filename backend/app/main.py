@@ -4,6 +4,8 @@ from fastapi import FastAPI
 from app.core.config import settings
 from app.api.health import router as health_router
 from app.api.projects import router as projects_router
+from app.api.analysis import router as analysis_router
+from app.api.retrieval import router as retrieval_router
 
 app = FastAPI(
     title=settings.APP_NAME,
@@ -34,4 +36,17 @@ app.include_router(
     projects_router,
     prefix="/api/v1/projects",
     tags=["Project Ingestion"],
+)
+
+app.include_router(
+    analysis_router,
+    prefix="/api/v1/analysis",
+    tags=["Static Code Analysis"],
+)
+
+
+app.include_router(
+    retrieval_router,
+    prefix="/api/v1/retrieval",
+    tags=["Semantic Code Retrieval"],
 )
