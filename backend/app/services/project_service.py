@@ -6,7 +6,8 @@ from pathlib import Path, PurePosixPath
 from datetime import datetime, timezone
 
 from fastapi import HTTPException, UploadFile
-
+import subprocess
+from urllib.parse import urlparse
 from app.core.config import (
     UPLOAD_PATH,
     EXTRACTED_PATH,
@@ -166,3 +167,95 @@ def get_project(project_id: str) -> dict:
         )
 
     return json.loads(metadata_path.read_text(encoding="utf-8"))
+
+
+def clone_git_repository(repository_url: str) -> dict:
+    """
+    Clone a public GitHub, GitLab or Bitbucket
+    repository into CodeWise project storage.
+    """
+
+    parsed = urlparse(repository_url.strip())
+
+    allowed_hosts = {
+        "github.com",
+        "www.github.com",
+        "gitlab.com",
+        "www.gitlab.com",
+        "bitbucket.org",
+        "www.bitbucket.org",
+    }
+
+    if (
+        parsed.scheme != "https"
+        or parsed.hostname not in allowed_hosts
+        or parsed.username
+        or parsed.password
+        or not parsed.path.strip("/")
+    ):
+        raise HTTPException(
+            status_code=400,
+            detail="Enter a valid public HTTPS GitHub, GitLab or Bitbucket URL."
+        )
+
+    project_id = str(uuid.uuid4())
+    project_folder = EXTRACTED_PATH / project_id
+    repository_folder = project_folder / "repository"
+
+    project_folder.mkdir(parents=True, exist_ok=False)
+
+    try:
+        result = subprocess.run(
+            [
+                "git",
+                "clone",
+                "--depth",
+                "1",
+                "--",
+                repository_url.strip(),
+                str(repository_folder),
+            ],
+            capture_output=True,
+            text=True,
+            timeout=180,
+            check=False,
+        )
+
+        if result.returncode != 0:
+            raise HTTPException(
+                status_code=400,
+                detail="Repository cloning failed. Check that the public repository URL is correct."
+            )
+
+        metadata = {
+            "project_id": project_id,
+            "original_filename": parsed.path.strip("/").removesuffix(".git"),
+            "source_type": "git",
+            "repository_url": repository_url.strip(),
+            "status": "uploaded",
+            "uploaded_at": datetime.now(timezone.utc).isoformat(),
+            "extracted_path": str(repository_folder),
+            "file_count": sum(
+                1 for path in repository_folder.rglob("*")
+                if path.is_file() and ".git" not in path.parts
+            ),
+        }
+
+        (project_folder / "project.json").write_text(
+            json.dumps(metadata, indent=4),
+            encoding="utf-8",
+        )
+
+        return metadata
+
+    except subprocess.TimeoutExpired:
+        raise HTTPException(
+            status_code=408,
+            detail="Repository cloning timed out."
+        )
+
+    finally:
+        import shutil
+
+        if not (project_folder / "project.json").exists():
+            shutil.rmtree(project_folder, ignore_errors=True)

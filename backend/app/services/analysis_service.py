@@ -1,27 +1,28 @@
-
 import json
 from pathlib import Path
 from datetime import datetime, timezone
+from collections import Counter
 
 from fastapi import HTTPException
 
 from app.core.config import EXTRACTED_PATH
 from app.services.project_service import get_project
 from app.analyzer.file_scanner import discover_files
-from app.analyzer.python_analyzer import analyze_python_file
 from app.analyzer.metrics import calculate_project_metrics
+from app.analyzer.multi_language_analyzer import analyze_source_file
 
 
 def analyze_project(project_id: str) -> dict:
     """
-    Analyze all supported source files in an uploaded project.
+    Analyze all supported programming languages in a project.
     """
 
     metadata = get_project(project_id)
 
-    project_root = Path(metadata["extracted_path"]).resolve()
+    project_root = Path(
+        metadata["extracted_path"]
+    ).resolve()
 
-    # Ensure the analysis root belongs to CodeWise storage.
     storage_root = EXTRACTED_PATH.resolve()
 
     if not project_root.is_relative_to(storage_root):
@@ -38,23 +39,73 @@ def analyze_project(project_id: str) -> dict:
 
     try:
         source_files = discover_files(str(project_root))
-    except ValueError as error:
-        raise HTTPException(status_code=400, detail=str(error))
 
-    file_results = [
-        analyze_python_file(file_path, project_root)
-        for file_path in source_files
-    ]
+    except ValueError as error:
+        raise HTTPException(
+            status_code=400,
+            detail=str(error)
+        )
+
+    file_results = []
+
+    for file_path in source_files:
+        result = analyze_source_file(
+            file_path,
+            project_root
+        )
+        file_results.append(result)
 
     metrics = calculate_project_metrics(file_results)
+
+    # Language-wise statistics
+    language_summary = {}
+
+    for result in file_results:
+
+        language = result.get(
+            "language",
+            "unknown"
+        )
+
+        if language not in language_summary:
+            language_summary[language] = {
+                "total_files": 0,
+                "successful_files": 0,
+                "failed_files": 0,
+                "total_functions": 0,
+                "total_classes": 0,
+            }
+
+        language_summary[language]["total_files"] += 1
+
+        if result.get("status") == "success":
+            language_summary[language]["successful_files"] += 1
+
+        else:
+            language_summary[language]["failed_files"] += 1
+
+        language_summary[language]["total_functions"] += (
+            result.get("function_count", 0)
+        )
+
+        language_summary[language]["total_classes"] += (
+            result.get("class_count", 0)
+        )
 
     report = {
         "project_id": project_id,
         "project_name": metadata["original_filename"],
         "analysis_status": "completed",
         "analyzed_at": datetime.now(timezone.utc).isoformat(),
-        "supported_language": "Python",
+
+        "supported_languages": list(
+            language_summary.keys()
+        ),
+
+        "language_summary": language_summary,
+
         "metrics": metrics,
+
         "files": file_results,
     }
 
@@ -69,10 +120,16 @@ def analyze_project(project_id: str) -> dict:
 
 
 def get_analysis(project_id: str) -> dict:
-    metadata = get_project(project_id)
-    project_root = Path(metadata["extracted_path"]).resolve()
 
-    if not project_root.is_relative_to(EXTRACTED_PATH.resolve()):
+    metadata = get_project(project_id)
+
+    project_root = Path(
+        metadata["extracted_path"]
+    ).resolve()
+
+    if not project_root.is_relative_to(
+        EXTRACTED_PATH.resolve()
+    ):
         raise HTTPException(
             status_code=400,
             detail="Invalid project storage path."
@@ -86,4 +143,6 @@ def get_analysis(project_id: str) -> dict:
             detail="Analysis not found. Run project analysis first."
         )
 
-    return json.loads(report_path.read_text(encoding="utf-8"))
+    return json.loads(
+        report_path.read_text(encoding="utf-8")
+    )

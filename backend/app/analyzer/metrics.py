@@ -1,57 +1,58 @@
 
 def calculate_project_metrics(file_results: list[dict]) -> dict:
-    successful_files = [
-        item for item in file_results
-        if item["status"] == "success"
+
+    successful = [
+        file for file in file_results
+        if file.get("status") == "success"
     ]
 
-    failed_files = [
-        item for item in file_results
-        if item["status"] != "success"
+    failed = [
+        file for file in file_results
+        if file.get("status") != "success"
     ]
 
     return {
         "total_files": len(file_results),
-        "successfully_analyzed": len(successful_files),
-        "failed_files": len(failed_files),
+        "successfully_analyzed": len(successful),
+        "failed_files": len(failed),
 
         "total_lines": sum(
-            item.get("total_lines", 0)
-            for item in successful_files
+            file.get("total_lines", 0)
+            for file in successful
         ),
 
         "code_lines": sum(
-            item.get("code_lines", 0)
-            for item in successful_files
+            file.get("code_lines", 0)
+            for file in successful
         ),
 
         "comment_lines": sum(
-            item.get("comment_lines", 0)
-            for item in successful_files
+            file.get("comment_lines", 0)
+            for file in successful
         ),
 
         "blank_lines": sum(
-            item.get("blank_lines", 0)
-            for item in successful_files
+            file.get("blank_lines", 0)
+            for file in successful
         ),
 
         "total_functions": sum(
-            item.get("function_count", 0)
-            for item in successful_files
+            file.get("function_count", 0)
+            for file in successful
         ),
 
         "total_classes": sum(
-            item.get("class_count", 0)
-            for item in successful_files
+            file.get("class_count", 0)
+            for file in successful
         ),
 
         "total_imports": sum(
-            len(item.get("imports", []))
-            for item in successful_files
+            len(file.get("imports", []))
+            for file in successful
         ),
 
         "estimated_complexity": sum(
-            item.get("complexity", 0)
-            for item in successful_files
+            file.get("complexity", 0)
+            for file in successful
         ),
     }

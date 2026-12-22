@@ -2,7 +2,18 @@
 from pathlib import Path
 
 SUPPORTED_EXTENSIONS = {
-    ".py",
+    ".py": "python",
+    ".js": "javascript",
+    ".jsx": "javascript",
+    ".ts": "typescript",
+    ".tsx": "typescript",
+    ".java": "java",
+    ".c": "c",
+    ".h": "c",
+    ".cpp": "cpp",
+    ".hpp": "cpp",
+    ".cc": "cpp",
+    ".hh": "cpp",
 }
 
 IGNORED_DIRECTORIES = {
@@ -15,14 +26,13 @@ IGNORED_DIRECTORIES = {
     "build",
     ".idea",
     ".pytest_cache",
+    "target",
+    "bin",
+    "obj",
 }
 
 
 def discover_files(project_path: str) -> list[Path]:
-    """
-    Discover supported source files recursively.
-    """
-
     root = Path(project_path).resolve()
 
     if not root.exists() or not root.is_dir():
@@ -46,3 +56,10 @@ def discover_files(project_path: str) -> list[Path]:
             discovered.append(file_path)
 
     return sorted(discovered)
+
+
+def detect_language(file_path: Path) -> str:
+    return SUPPORTED_EXTENSIONS.get(
+        file_path.suffix.lower(),
+        "unknown"
+    )

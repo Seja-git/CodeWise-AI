@@ -5,3 +5,4 @@ pydantic-settings
 python-multipart
 sentence-transformers
 chromadb
+tree-sitter-language-pack
