@@ -26,7 +26,11 @@ class Settings(BaseSettings):
         extra="ignore"
     )
 
+    OLLAMA_BASE_URL: str = "http://localhost:11434"
+    OLLAMA_MODEL: str = "llama3.2:3b"
+    OLLAMA_TIMEOUT: int = 180
 
+  
 settings = Settings()
 
 

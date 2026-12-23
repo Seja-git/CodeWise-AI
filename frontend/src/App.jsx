@@ -3,8 +3,8 @@ import { useState } from "react";
 import {
   GitBranch, Upload, FolderGit2, Code2, Search,
   Boxes, FileCode2, Activity, LoaderCircle,
-  CheckCircle2, AlertCircle, ArrowRight
-} from "lucide-react";
+  CheckCircle2, AlertCircle, ArrowRight,MessageCircle,
+ Send,Bot,User,Sparkles} from "lucide-react";
 import "./App.css";
 
 const API = "http://127.0.0.1:8000";
@@ -21,7 +21,12 @@ export default function App() {
   const [stage, setStage] = useState("");
   const [error, setError] = useState("");
   const [activeTab, setActiveTab] = useState("overview");
+  const [indexReady, setIndexReady] = useState(false);
+  const [assistantQuestion, setAssistantQuestion] = useState("");
+  const [chatMessages, setChatMessages] = useState([]);
+  const [assistantLoading, setAssistantLoading] = useState(false);
 
+  
   async function request(url, options = {}) {
     const response = await fetch(`${API}${url}`, options);
     const data = await response.json().catch(() => ({}));
@@ -40,6 +45,8 @@ export default function App() {
     setProject(null);
     setAnalysis(null);
     setResults([]);
+    setIndexReady(false);
+    setChatMessages([]);
     setLoading(true);
 
     try {
@@ -83,10 +90,16 @@ export default function App() {
 
       setStage("Creating semantic search index...");
 
-      await request(
-        `/api/v1/retrieval/${currentProject.project_id}/index`,
-        { method: "POST" }
-      );
+      const indexed = await request(
+  `/api/v1/retrieval/${currentProject.project_id}/index`,
+  { method: "POST" }
+);
+
+if (indexed.index.stored_chunks === 0) {
+  throw new Error("No supported source-code files were found to index.");
+}
+
+setIndexReady(true);
 
       setStage("Project is ready!");
       setActiveTab("overview");
@@ -126,6 +139,70 @@ export default function App() {
     }
   }
 
+  async function askAssistant(event) {
+  event.preventDefault();
+
+  if (!project || !indexReady || assistantLoading) {
+    return;
+  }
+
+  const question = assistantQuestion.trim();
+
+  if (!question) {
+    return;
+  }
+
+  setAssistantQuestion("");
+  setAssistantLoading(true);
+
+  setChatMessages((previous) => [
+    ...previous,
+    {
+      role: "user",
+      content: question,
+    },
+  ]);
+
+  try {
+    const response = await request(
+      `/api/v1/assistant/${project.project_id}/ask`,
+      {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          question,
+          top_k: 5,
+        }),
+      }
+    );
+
+    const assistant = response.assistant;
+
+    setChatMessages((previous) => [
+      ...previous,
+      {
+        role: "assistant",
+        content: assistant.answer,
+        sources: assistant.sources || [],
+      },
+    ]);
+  } catch (err) {
+    console.error("AI Assistant error:", err);
+
+    setChatMessages((previous) => [
+      ...previous,
+      {
+        role: "error",
+        content: err.message,
+      },
+    ]);
+  } finally {
+    setAssistantLoading(false);
+  }
+}
+
   const metrics = analysis?.metrics;
 
   return (
@@ -162,6 +239,15 @@ export default function App() {
           <Search size={18} /> Semantic search
         </button>
 
+        <button
+  className={`nav-item ${activeTab === "assistant" ? "active" : ""}`}
+  onClick={() => setActiveTab("assistant")}
+  disabled={!indexReady}
+  title={!indexReady ? "Import and index a project first" : "Open AI Assistant"}
+>
+  <MessageCircle size={18} /> AI Assistant
+</button>
+
         <div className="sidebar-bottom">
           <div className="status-dot" />
           Backend connection configured
@@ -175,8 +261,9 @@ export default function App() {
             <span className="breadcrumb">Workspace /</span>
             <strong>
               {activeTab === "overview" ? "Overview" :
-               activeTab === "files" ? "Code analysis" :
-               "Semantic search"}
+              activeTab === "files" ? "Code analysis" :
+              activeTab === "search" ? "Semantic search" :
+              "AI Code Assistant"}
             </strong>
           </div>
           <div className="top-status">
@@ -396,6 +483,171 @@ export default function App() {
                   </div>
                 </>
               )}
+              {activeTab === "assistant" && (
+  <div className="assistant-panel">
+
+    <div className="assistant-heading">
+      <div className="assistant-icon">
+        <Sparkles size={23} />
+      </div>
+
+      <div>
+        <h2>CodeWise AI Assistant</h2>
+        <p>
+          Ask questions and understand your project using AI.
+        </p>
+      </div>
+
+      <span className="ai-model-label">
+        Llama 3.2 · Local AI
+      </span>
+    </div>
+
+    <div className="chat-messages">
+
+      {!chatMessages.length && (
+        <div className="assistant-welcome">
+          <Bot size={42} />
+
+          <h3>Welcome to CodeWise AI</h3>
+
+          <p>
+            Your project has been indexed. Ask me anything
+            about its architecture, functions, classes or code.
+          </p>
+
+          <div className="suggested-questions">
+            {[
+              "Explain the overall project architecture.",
+              "Where is authentication implemented?",
+              "Explain the main functions in this project.",
+              "Which files handle database operations?",
+            ].map((question) => (
+              <button
+                key={question}
+                type="button"
+                onClick={() => setAssistantQuestion(question)}
+              >
+                {question}
+                <ArrowRight size={15} />
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
+
+      {chatMessages.map((message, index) => (
+        <div
+          className={`chat-message ${message.role}`}
+          key={index}
+        >
+          <div className="chat-avatar">
+            {message.role === "user" ? (
+              <User size={18} />
+            ) : message.role === "assistant" ? (
+              <Bot size={18} />
+            ) : (
+              <AlertCircle size={18} />
+            )}
+          </div>
+
+          <div className="chat-message-body">
+            <strong>
+              {message.role === "user"
+                ? "You"
+                : message.role === "assistant"
+                ? "CodeWise AI"
+                : "Request failed"}
+            </strong>
+
+            <p>{message.content}</p>
+
+            {message.sources?.length > 0 && (
+              <div className="source-references">
+                <strong>Referenced source files</strong>
+
+                {message.sources.map((source, sourceIndex) => (
+                  <div
+                    className="source-reference"
+                    key={`${source.file_path}-${sourceIndex}`}
+                  >
+                    <FileCode2 size={15} />
+
+                    <span>{source.file_path}</span>
+
+                    <small>
+                      {source.start_line != null &&
+                      source.end_line != null
+                        ? `Lines ${source.start_line}–${source.end_line}`
+                        : "Line information unavailable"}
+                    </small>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+        </div>
+      ))}
+
+      {assistantLoading && (
+        <div className="chat-message assistant">
+          <div className="chat-avatar">
+            <Bot size={18} />
+          </div>
+
+          <div className="chat-message-body">
+            <strong>CodeWise AI</strong>
+            <p className="typing-indicator">
+              <LoaderCircle className="spin" size={16} />
+              Analysing your code and generating an answer...
+            </p>
+          </div>
+        </div>
+      )}
+
+    </div>
+
+    <form
+      className="assistant-input-form"
+      onSubmit={askAssistant}
+    >
+      <input
+        value={assistantQuestion}
+        onChange={(event) =>
+          setAssistantQuestion(event.target.value)
+        }
+        placeholder={
+          indexReady
+            ? "Ask anything about your codebase..."
+            : "Import and index a project first..."
+        }
+        disabled={!indexReady || assistantLoading}
+      />
+
+      <button
+        type="submit"
+        disabled={
+          !indexReady ||
+          assistantLoading ||
+          !assistantQuestion.trim()
+        }
+      >
+        {assistantLoading ? (
+          <LoaderCircle className="spin" size={19} />
+        ) : (
+          <Send size={19} />
+        )}
+        Ask AI
+      </button>
+    </form>
+
+    <div className="assistant-footer">
+      <Sparkles size={14} />
+      Powered by your local Ollama model. Answers are based on retrieved project code.
+    </div>
+
+  </div>
+)}
             </section>
           )}
         </div>
@@ -403,3 +655,4 @@ export default function App() {
     </div>
   );
 }
+

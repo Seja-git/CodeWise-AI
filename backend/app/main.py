@@ -7,6 +7,7 @@ from app.api.projects import router as projects_router
 from app.api.analysis import router as analysis_router
 from app.api.retrieval import router as retrieval_router
 from fastapi.middleware.cors import CORSMiddleware
+from app.api import assistant
 
 app = FastAPI(
     title=settings.APP_NAME,
@@ -59,4 +60,10 @@ app.include_router(
     retrieval_router,
     prefix="/api/v1/retrieval",
     tags=["Semantic Code Retrieval"],
+)
+
+app.include_router(
+    assistant.router,
+    prefix="/api/v1/assistant",
+    tags=["AI Assistant"],
 )
