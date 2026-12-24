@@ -90,18 +90,45 @@ async def ask_code_assistant(
     context, sources = build_code_context(results)
 
     user_prompt = f"""
-A developer has asked the following question about their project.
+You are CodeWise AI, a software intelligence assistant.
 
-QUESTION:
-{question}
+Answer the user's question using the retrieved source code.
 
-RELEVANT SOURCE CODE:
+Rules:
+- Ground your answer in the provided code.
+- Do not invent files, classes, functions or relationships.
+- Explain the purpose of important components.
+- Describe how components interact when supported by the code.
+- Mention relevant file paths.
+- Avoid repeating large code snippets.
+- If information is missing, briefly state what is missing.
+- Return clean Markdown.
+- Use normal Markdown headings, bullets and bold text.
+- Do not escape Markdown characters.
+- Do not use HTML entities.
+- Use fenced code blocks only when necessary.
+
+For architecture questions, use this structure:
+
+## Project overview
+Briefly explain the project's purpose.
+
+## Main components
+Explain the important modules and their responsibilities.
+
+## Execution flow
+Explain how the components interact, if supported by the code.
+
+## Key source files
+List the important files and their roles.
+
+For other questions, choose a structure appropriate to the question.
+
+Retrieved source code:
 {context}
 
-Answer the question using the source code above.
-
-Explain the relevant implementation and cite file paths and line ranges.
-If the available code does not fully answer the question, mention that limitation.
+User question:
+{question}
 """
 
     try:

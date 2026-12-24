@@ -1,4 +1,5 @@
-
+import ReactMarkdown from "react-markdown";
+import remarkGfm from "remark-gfm";
 import { useState } from "react";
 import {
   GitBranch, Upload, FolderGit2, Code2, Search,
@@ -8,6 +9,12 @@ import {
 import "./App.css";
 
 const API = "http://127.0.0.1:8000";
+function cleanAIResponse(content = "") {
+  return content
+    .replace(/&#x20;|&#32;|&nbsp;/gi, " ")
+    .replace(/\\([*`])/g, "$1")
+    .replace(/\\\./g, ".");
+}
 
 export default function App() {
   const [mode, setMode] = useState("zip");
@@ -560,7 +567,11 @@ setIndexReady(true);
                 : "Request failed"}
             </strong>
 
-            <p>{message.content}</p>
+            <div className="markdown-response">
+              <ReactMarkdown remarkPlugins={[remarkGfm]}>
+                {cleanAIResponse(message.content)}
+              </ReactMarkdown>
+            </div>
 
             {message.sources?.length > 0 && (
               <div className="source-references">

@@ -524,3 +524,235 @@ button { cursor: pointer; }
     flex-basis: 100%;
   }
 }
+
+/* AI response formatting */
+
+.markdown-response {
+  font-size: 15px;
+  line-height: 1.75;
+  overflow-wrap: anywhere;
+  min-width: 0;
+}
+
+.markdown-response p {
+  margin: 10px 0;
+  white-space: normal;
+}
+
+.markdown-response h1,
+.markdown-response h2,
+.markdown-response h3 {
+  margin: 20px 0 10px;
+  line-height: 1.4;
+}
+
+.markdown-response h1 {
+  font-size: 23px;
+}
+
+.markdown-response h2 {
+  font-size: 20px;
+}
+
+.markdown-response h3 {
+  font-size: 17px;
+}
+
+.markdown-response ul,
+.markdown-response ol {
+  padding-left: 24px;
+  margin: 12px 0;
+}
+
+.markdown-response li {
+  margin: 6px 0;
+}
+
+.markdown-response strong {
+  font-weight: 700;
+}
+
+.markdown-response code {
+  font-family: Consolas, monospace;
+  font-size: 13px;
+}
+
+.markdown-response :not(pre) > code {
+  background: rgba(128, 128, 128, 0.15);
+  padding: 2px 6px;
+  border-radius: 5px;
+}
+
+.markdown-response pre {
+  background: #151b2b;
+  color: #e5e7eb;
+  padding: 16px;
+  border-radius: 10px;
+  overflow-x: auto;
+  line-height: 1.6;
+  margin: 14px 0;
+  white-space: pre;
+}
+
+.markdown-response pre code {
+  background: transparent;
+  padding: 0;
+  color: inherit;
+}
+
+.markdown-response blockquote {
+  border-left: 3px solid #6366f1;
+  padding-left: 14px;
+  margin: 14px 0;
+}
+
+.markdown-response table {
+  border-collapse: collapse;
+  width: 100%;
+  margin: 14px 0;
+}
+
+.markdown-response th,
+.markdown-response td {
+  border: 1px solid rgba(128, 128, 128, 0.3);
+  padding: 9px;
+  text-align: left;
+}
+/* CodeWise AI — dark theme */
+.assistant-panel {
+  color: #e8edf5;
+}
+
+.assistant-heading {
+  border-bottom-color: #2a394b;
+}
+
+.assistant-heading p,
+.assistant-welcome p,
+.assistant-footer {
+  color: #aab8c9;
+}
+
+.assistant-icon,
+.chat-avatar {
+  background: #173b34;
+  color: #72d9b1;
+}
+
+.ai-model-label {
+  background: #173b34;
+  color: #83e5bd;
+}
+
+.chat-message {
+  width: 100%;
+  max-width: 100%;
+}
+
+.chat-message.user {
+  width: auto;
+  max-width: 90%;
+}
+
+.chat-message-body {
+  flex: 1;
+  min-width: 0;
+  background: #152130;
+  border: 1px solid #304154;
+  color: #e8edf5;
+  padding: 18px 22px;
+  border-radius: 12px;
+}
+
+.chat-message.user .chat-message-body {
+  background: #173b34;
+  border-color: #28634f;
+  color: #e0f7ed;
+}
+
+.chat-message.error .chat-message-body {
+  background: #381d26;
+  border-color: #713440;
+  color: #ffb4b4;
+}
+
+.chat-message-body > strong {
+  color: #72d9b1;
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.chat-message-body > p,
+.markdown-response {
+  color: #e2eaf3;
+  font-size: 15px;
+  line-height: 1.75;
+}
+
+.markdown-response h1,
+.markdown-response h2,
+.markdown-response h3 {
+  color: #f4f7fb;
+  font-weight: 700;
+  margin: 20px 0 8px;
+}
+
+.markdown-response strong {
+  color: #f4f7fb;
+}
+
+.markdown-response :not(pre) > code {
+  background: #233447;
+  color: #a5e8cf;
+}
+
+.markdown-response pre {
+  background: #0b121c;
+  border: 1px solid #304154;
+  color: #e2eaf3;
+}
+
+.source-references {
+  border-top-color: #304154;
+}
+
+.source-reference {
+  color: #83e5bd;
+}
+
+.source-reference small {
+  color: #aab8c9;
+}
+
+.assistant-input-form {
+  background: #0e1722;
+  border-color: #35475a;
+}
+
+.assistant-input-form input {
+  color: #edf4fa;
+}
+
+.assistant-input-form input::placeholder {
+  color: #9aaabd;
+}
+
+.assistant-input-form button {
+  background: #18835f;
+  color: #fff;
+}
+
+.assistant-input-form button:hover:not(:disabled) {
+  background: #209b72;
+}
+
+.suggested-questions button {
+  background: #192432;
+  border-color: #35475a;
+  color: #dce7f2;
+}
+
+.suggested-questions button:hover {
+  background: #173b34;
+  border-color: #42c995;
+}
